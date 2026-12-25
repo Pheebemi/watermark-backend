@@ -32,6 +32,11 @@ class PhotoTests(TestCase):
     def test_home_page(self):
         self.assertContains(self.client.get('/'), 'Choose photos')
 
+    def test_photos_cannot_be_browsed_publicly(self):
+        photo_id = self.upload(photo_file())['processed'][0]['id']
+        for url in (reverse('photo-list'), reverse('photo-detail', args=[photo_id])):
+            self.assertEqual(self.client.get(url).status_code, 401)
+
     def test_upload_stamps_and_downloads(self):
         photo_id = self.upload(photo_file())['processed'][0]['id']
         response = self.client.get(reverse('photo-download-single', args=[photo_id]))
