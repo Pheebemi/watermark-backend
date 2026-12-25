@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
@@ -29,19 +30,35 @@ class HomeView(TemplateView):
     template_name = 'photos/index.html'
     extra_context = {'max_files': MAX_FILES, 'keep_minutes': settings.PHOTO_RETENTION_MINUTES}
 
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        # The page is the same for everyone, so Vercel's CDN can serve it.
+        # Vercel clears this cache on every deployment.
+        response['Cache-Control'] = 'public, max-age=0, s-maxage=86400'
+        return response
+
 
 def cleanup_old_photos():
     cutoff = timezone.now() - timedelta(minutes=settings.PHOTO_RETENTION_MINUTES)
-    for photo in Photo.objects.filter(created_at__lt=cutoff):
-        try:
-            for field in (photo.image, photo.watermarked):
-                if field:
-                    field.storage.delete(field.name)
-        except Exception:
-            # Keep the row so the next upload tries again.
-            logger.exception('Could not delete files for photo %s', photo.pk)
-            continue
-        photo.delete()
+    old = list(Photo.objects.filter(created_at__lt=cutoff))
+    if not old:
+        return
+    names = [field.name for photo in old for field in (photo.image, photo.watermarked) if field]
+    try:
+        delete_files(names)
+    except Exception:
+        # Keep the rows so the next upload tries again.
+        logger.exception('Could not delete old photo files')
+        return
+    Photo.objects.filter(pk__in=[photo.pk for photo in old]).delete()
+
+
+def delete_files(names):
+    if hasattr(default_storage, 'delete_many'):
+        default_storage.delete_many(names)
+    else:
+        for name in names:
+            default_storage.delete(name)
 
 
 def jpeg_name(photo):

@@ -33,6 +33,11 @@ class VercelBlobStorage(Storage):
         except BlobNotFoundError:
             pass
 
+    def delete_many(self, names):
+        """Delete files in as few requests as possible."""
+        for start in range(0, len(names), 100):
+            blob.delete_blob(names[start:start + 100])
+
     def exists(self, name):
         # Names are random, and put_blob refuses to overwrite an existing file.
         return False
