@@ -6,3 +6,7 @@ Pillow
 psycopg2-binary
 python-decouple
 gunicorn
+
+dj-database-url
+whitenoise
+vercel

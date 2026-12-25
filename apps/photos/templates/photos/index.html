@@ -1,0 +1,59 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1f7a">
+  <title>ECWA 2 Jalingo photo watermark</title>
+  <meta name="description" content="Add the ECWA 2 Jalingo Media Team logo to church photos.">
+  <link rel="icon" href="{% static 'watermark/logo.png' %}">
+  <link rel="preload" href="{% static 'photos/fonts/hanken-grotesk.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'photos/app.css' %}">
+  <script src="{% static 'photos/app.js' %}" defer></script>
+</head>
+<body data-api="{% url 'photo-list' %}" data-max="{{ max_files }}" data-keep-minutes="{{ keep_minutes }}">
+  <main>
+    <section class="frame" id="frame">
+      <div class="frame-copy">
+        <h1>Put our logo on your church photos</h1>
+        <p id="frame-hint">Drop up to {{ max_files }} photos here. The logo lands at the bottom, just like this.</p>
+        <button type="button" class="btn btn-light" id="choose">Choose photos</button>
+      </div>
+      <img class="frame-logo" src="{% static 'watermark/logo.png' %}" alt="ECWA 2 Jalingo Media Team logo">
+      <input type="file" id="files" accept="image/*" multiple hidden>
+    </section>
+
+    <p class="notice" id="notice" role="alert" hidden></p>
+
+    <section class="results" id="results" aria-labelledby="results-title" hidden>
+      <header class="results-head">
+        <div>
+          <h2 id="results-title">Your photos</h2>
+          <p id="status" role="status"></p>
+        </div>
+        <button type="button" class="btn btn-quiet" id="toggle-all" hidden>Clear selection</button>
+      </header>
+      <ul class="grid" id="grid"></ul>
+    </section>
+  </main>
+
+  <div class="bar" id="bar" hidden>
+    <span id="bar-count"></span>
+    <button type="button" class="btn btn-primary" id="download"></button>
+  </div>
+
+  <template id="tile">
+    <li class="tile">
+      <label class="tile-photo">
+        <input type="checkbox" class="tile-check" disabled>
+        <img alt="">
+        <span class="tile-state"></span>
+      </label>
+      <div class="tile-foot">
+        <span class="tile-name"></span>
+        <button type="button" class="tile-action" hidden></button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

@@ -23,6 +23,13 @@ db.sqlite3-journal
 media/photos/original/
 media/photos/watermarked/
 
+# collectstatic output
+/static/
+
+# Vercel CLI
+.vercel/
+.env*.local
+
 # Environment variables
 .env
 .env.example

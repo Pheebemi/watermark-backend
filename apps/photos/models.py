@@ -2,7 +2,8 @@ from django.db import models
 
 
 class Photo(models.Model):
-    image = models.ImageField(upload_to='photos/original/')
+    # No longer filled in: only the watermarked version is kept.
+    image = models.ImageField(upload_to='photos/original/', blank=True)
     watermarked = models.ImageField(upload_to='photos/watermarked/', blank=True)
     original_name = models.CharField(max_length=255, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
