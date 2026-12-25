@@ -3,11 +3,13 @@ import tempfile
 import zipfile
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
+from rest_framework.test import APIClient
 
 from .models import Photo
 
@@ -26,6 +28,11 @@ class PhotoTests(TestCase):
         settings.enable()
         self.addCleanup(settings.disable)
 
+    def staff(self):
+        client = APIClient()
+        client.force_authenticate(get_user_model()(username='staff', is_staff=True))
+        return client
+
     def upload(self, *files):
         return self.client.post(reverse('photo-upload'), {'images': files}).json()['data']
 
@@ -34,12 +41,17 @@ class PhotoTests(TestCase):
 
     def test_photos_cannot_be_browsed_publicly(self):
         photo_id = self.upload(photo_file())['processed'][0]['id']
-        for url in (reverse('photo-list'), reverse('photo-detail', args=[photo_id])):
+        for url in (
+            reverse('photo-list'),
+            reverse('photo-detail', args=[photo_id]),
+            reverse('photo-download-single', args=[photo_id]),
+        ):
             self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.post(reverse('photo-download-zip')).status_code, 401)
 
     def test_upload_stamps_and_downloads(self):
         photo_id = self.upload(photo_file())['processed'][0]['id']
-        response = self.client.get(reverse('photo-download-single', args=[photo_id]))
+        response = self.staff().get(reverse('photo-download-single', args=[photo_id]))
         self.assertIn('choir.jpg', response['Content-Disposition'])
         image = Image.open(io.BytesIO(response.content))
         self.assertEqual((image.format, image.size), ('JPEG', (400, 300)))
@@ -55,8 +67,8 @@ class PhotoTests(TestCase):
 
     def test_zip_keeps_photos_with_the_same_name(self):
         ids = [p['id'] for p in self.upload(photo_file(), photo_file())['processed']]
-        response = self.client.post(
-            reverse('photo-download-zip'), {'ids': ids}, content_type='application/json'
+        response = self.staff().post(
+            reverse('photo-download-zip'), {'ids': ids}, format='json'
         )
         self.assertEqual(len(set(zipfile.ZipFile(io.BytesIO(response.content)).namelist())), 2)
 

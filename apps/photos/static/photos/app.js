@@ -48,7 +48,7 @@
   function createItem(file) {
     const el = $('tile').content.firstElementChild.cloneNode(true);
     const item = {
-      file, el, state: 'waiting', id: null, url: '',
+      file, el, state: 'waiting', url: '',
       check: el.querySelector('.tile-check'),
       img: el.querySelector('img'),
       label: el.querySelector('.tile-state'),
@@ -98,7 +98,6 @@
       const photo = await upload(body, (pct) => {
         item.label.textContent = pct < 100 ? `Uploading ${pct}%` : 'Adding logo';
       });
-      item.id = photo.id;
       item.url = photo.watermarked_url;
       item.state = 'done';
       item.img.hidden = false;
@@ -170,13 +169,10 @@
   /* ---- Downloading ---- */
 
   async function fetchPhoto(item) {
-    // Fall back to our own server if the storage host can't be read directly.
-    for (const url of [item.url, `${API}${item.id}/download/`]) {
-      try {
-        const response = await fetch(url);
-        if (response.ok) return await response.blob();
-      } catch { /* try the next address */ }
-    }
+    try {
+      const response = await fetch(item.url);
+      if (response.ok) return await response.blob();
+    } catch { /* reported below */ }
     throw new Error(`Couldn't download ${item.file.name}. It may have expired, so add it again.`);
   }
 

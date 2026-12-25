@@ -130,7 +130,7 @@ class PhotoUploadView(APIView):
 
 
 class PhotoDownloadSingleView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminUser]
 
     def get(self, request, pk):
         try:
@@ -151,7 +151,7 @@ class PhotoDownloadSingleView(APIView):
 
 
 class PhotoDownloadZipView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminUser]
 
     def post(self, request):
         photo_ids = request.data.get('ids', [])
